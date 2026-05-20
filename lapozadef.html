@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Centro Recreacional La Poza FACH</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .tab-btn { border-bottom: 2px solid transparent; color: #64748b; cursor: pointer; }
+        .tab-btn.active { border-color: #1e40af; color: #1e40af; font-weight: 700; }
+        .dia-rango { background-color: #dbeafe !important; color: #1e40af !important; font-weight: 700; border-radius: 0px; }
+        .dia-limite { background-color: #1e40af !important; color: #ffffff !important; font-weight: 800; border-radius: 6px; }
+        .dia-bloqueado { background-image: repeating-linear-gradient(45deg, #ef4444 0, #ef4444 2px, transparent 0, transparent 50%); background-size: 8px 8px; color: #b91c1c !important; font-weight: bold; opacity: 0.6; cursor: not-allowed !important; }
+        .dia-ocupado { background-color: #f59e0b !important; color: white !important; font-weight: bold; cursor: not-allowed !important; }
+        .btn-filtro-admin { transition: all 0.2s ease; cursor: pointer; }
+        .btn-sub-unidad { transition: all 0.15s ease; cursor: pointer; }
+        .btn-sub-unidad.active { background-color: #1e40af !important; color: #ffffff !important; border-color: #1e40af !important; }
+        .admin-section-btn.active { background-color: #1e3a8a; color: white; }
+        @media print { .no-print { display: none !important; } body { background: white; } }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 font-sans antialiased">
+
+    <!-- ENCABEZADO -->
+    <header class="bg-blue-900 text-white shadow-md p-4 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="p-2 bg-white/10 rounded-lg">
+                    <i data-lucide="shield" class="w-6 h-6 text-amber-400"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-black tracking-wider uppercase">Centro Recreacional La Poza FACH</h1>
+                    <p class="text-xs text-blue-200 font-medium flex items-center gap-1">
+                        <i data-lucide="map-pin" class="w-3 h-3 text-amber-400"></i> Ruta 225 km 12.5, Puerto Varas, Chile
+                    </p>
+                </div>
+            </div>
+            <nav class="flex bg-blue-950/60 p-1 rounded-lg border border-white/10">
+                <button id="tab-clientes" onclick="window.cambiarVista('clientes')" class="tab-btn px-4 py-2 rounded-md text-xs font-bold tracking-wide transition active">
+                    <i data-lucide="calendar-days" class="w-4 h-4 inline mr-1"></i> Reservas e Info
+                </button>
+                <button id="tab-calidad" onclick="window.cambiarVista('calidad')" class="tab-btn px-4 py-2 rounded-md text-xs font-bold tracking-wide transition">
+                    <i data-lucide="heart-handshake" class="w-4 h-4 inline mr-1"></i> Calidad / OIRS
+                </button>
+                <button id="tab-admin" onclick="window.abrirModalLogin()" class="tab-btn px-4 py-2 rounded-md text-xs font-bold tracking-wide transition">
+                    <i data-lucide="sliders" class="w-4 h-4 inline mr-1"></i> Administracion
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- MODAL LOGIN -->
+    <div id="modal-login" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white p-6 rounded-xl shadow-2xl border border-slate-200 w-full max-w-sm relative">
+            <button onclick="window.cerrarModalLogin()" class="absolute top-3 right-3 text-slate-400 hover:text-slate-600">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+            <div class="text-center mb-4">
+                <div class="p-3 bg-blue-50 text-blue-900 rounded-full w-fit mx-auto mb-2">
+                    <i data-lucide="lock" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-lg font-black text-slate-800">Control de Acceso Operativo</h3>
+                <p class="text-xs text-slate-500">Ingrese credenciales autorizadas del centro</p>
+            </div>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Usuario</label>
+                    <input type="text" id="login-user" placeholder="Ingrese usuario aquí" class="w-full p-2 border rounded-lg text-sm font-semibold tracking-wider uppercase outline-none focus:border-blue-600 bg-slate-50">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Contrasena</label>
+                    <input type="password" id="login-pass" placeholder="..." class="w-full p-2 border rounded-lg text-sm font-semibold outline-none focus:border-blue-600 bg-slate-50" onkeydown="if(event.key==='Enter') window.procesarLogin()">
+                </div>
+                <button onclick="window.procesarLogin()" class="w-full bg-blue-900 text-white font-bold py-2 rounded-lg text-sm shadow hover:bg-blue-950 transition mt-2">
+                    Validar Credenciales
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL BOLETA -->
+    <div id="modal-boleta" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-lg relative">
+            <div class="flex justify-between items-center p-4 border-b border-slate-200 no-print">
+                <h3 class="font-black text-slate-800 flex items-center gap-2"><i data-lucide="receipt" class="w-5 h-5 text-blue-700"></i> Comprobante de Arriendo</h3>
+                <div class="flex gap-2">
+                    <button onclick="window.imprimirBoleta()" class="bg-blue-800 text-white px-3 py-1.5 rounded text-xs font-bold flex items-center gap-1 hover:bg-blue-900">
+                        <i data-lucide="printer" class="w-3.5 h-3.5"></i> Imprimir / Descargar PDF
+                    </button>
+                    <button onclick="document.getElementById('modal-boleta').classList.add('hidden')" class="text-slate-400 hover:text-slate-600">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="contenido-boleta" class="p-6 text-sm space-y-4"></div>
+        </div>
+    </div>
+
+    <main class="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+
+        <!-- VISTA CLIENTES -->
+        <section id="vista-clientes" class="space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-1 bg-white p-6 rounded-xl shadow-sm border border-slate-200 h-fit">
+                    <h2 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2 border-b border-slate-100 pb-2">
+                        <i data-lucide="file-plus" class="text-blue-600 w-5 h-5"></i> Nueva Solicitud
+                    </h2>
+                    <div class="space-y-4">
+
+                        <!-- SERVICIO -->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Servicio Solicitado</label>
+                            <select id="servicio" onchange="window.evaluarServicio()" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-semibold text-slate-700">
+                                <option value="cabanas"> Cabañas (Por Noche)</option>
+                                <option value="camping"> Camping (Por Noche)</option>
+                                <option value="tinajas"> Tinajas (Por Bloque 3 Hrs)</option>
+                                <option value="eventos"> Salon de Eventos</option>
+                                <option value="picnic"> Picnic / Quinchos</option>
+                                <option value="estacionamiento"> Estacionamiento</option>
+                                <option value="kayaks"> Kayaks (Por Hora)</option>
+                            </select>
+                        </div>
+
+                        <!-- CONDICION DE SOCIO -->
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Condicion del Titular</label>
+                            <select id="es-socio" onchange="window.calcularValorDinamico()" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-semibold text-slate-700">
+                                <option value="socio"> Socio Recreacional</option>
+                                <option value="no-socio"> No Socio / Visitante</option>
+                            </select>
+                        </div>
+
+                        <div id="advertencia-clima" class="hidden bg-amber-50 border border-amber-200 text-amber-800 p-3 rounded-lg text-xs font-medium">
+                            <span class="font-black text-amber-600 block mb-1"> IMPORTANTE:</span>
+                            En caso de condiciones climaticas adversas se prohibe el arriendo de kayaks por seguridad.
+                        </div>
+
+                        <!-- BLOQUE KAYAK -->
+                        <div id="bloque-horario-kayak" class="hidden space-y-3">
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Hora de inicio (12:00 – 19:00)</label>
+                                    <select id="hora-especifica-kayak" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-semibold">
+                                        <option value="12:00">12:00 hrs</option>
+                                        <option value="13:00">13:00 hrs</option>
+                                        <option value="14:00">14:00 hrs</option>
+                                        <option value="15:00">15:00 hrs</option>
+                                        <option value="16:00">16:00 hrs</option>
+                                        <option value="17:00">17:00 hrs</option>
+                                        <option value="18:00">18:00 hrs</option>
+                                        <option value="19:00">19:00 hrs</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Cuantas Horas? (Max 3)</label>
+                                    <input type="number" id="cantidad-horas-kayak" min="1" max="3" value="1" onchange="window.validarHorasKayak(); window.calcularValorDinamico();" oninput="window.validarHorasKayak(); window.calcularValorDinamico();" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold">
+                                </div>
+                            </div>
+                            <p class="text-[11px] text-amber-700 font-semibold bg-amber-50 border border-amber-200 rounded p-2">Horario disponible: 12:00 a 19:00 hrs. Máximo 3 horas por arriendo.</p>
+                        </div>
+
+                        <!-- BLOQUE TINAJA -->
+                        <div id="bloque-horario-tinaja" class="hidden">
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Bloque Disponible Tinaja (3 Horas)</label>
+                            <select id="bloque-tinaja" onchange="window.calcularValorDinamico()" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-semibold">
+                                <option value="12:00 - 15:00">12:00 a 15:00 Hrs</option>
+                                <option value="15:00 - 18:00">15:00 a 18:00 Hrs</option>
+                                <option value="18:00 - 21:00">18:00 a 21:00 Hrs</option>
+                                <option value="21:00 - 24:00">21:00 a 24:00 Hrs</option>
+                            </select>
+                        </div>
+
+                        <!-- BLOQUE CABANA -->
+                        <div id="bloque-cabana" class="hidden space-y-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Número de Cabaña Asignada</label>
+                                <select id="num-cabana" onchange="window.actualizarCalendarios()" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold text-blue-800">
+                                    <option value="1">Cabaña 1</option><option value="2">Cabaña 2</option>
+                                    <option value="3">Cabaña 3</option><option value="4">Cabaña 4</option>
+                                    <option value="5">Cabaña 5</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Cuantas personas? (Max 6)</label>
+                                <select id="cant-personas-cabana" onchange="window.generarCamposPasajeros()" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold">
+                                    <option value="1">1 Persona</option><option value="2">2 Personas</option>
+                                    <option value="3">3 Personas</option><option value="4">4 Personas</option>
+                                    <option value="5">5 Personas</option><option value="6">6 Personas</option>
+                                </select>
+                            </div>
+                            <!-- MASCOTAS -->
+                            <div class="bg-amber-50 border border-amber-200 p-3 rounded-lg">
+                                <label class="block text-xs font-bold text-amber-800 uppercase mb-1"> Lleva mascotas?</label>
+                                <select id="lleva-mascotas" onchange="window.calcularValorDinamico()" class="w-full p-2 bg-white border border-amber-300 rounded-lg text-sm font-semibold text-slate-800">
+                                    <option value="no">No, sin mascotas</option>
+                                    <option value="si">Si, llevo mascota(s)</option>
+                                </select>
+                                <p id="aviso-mascota" class="hidden mt-1.5 text-[11px] text-amber-700 font-semibold">
+                                    Se aplicara cargo de $15.000 por noche con mascota(s). Sin descuentos sobre este cargo.
+                                </p>
+                            </div>
+                            <div id="contenedor-pasajeros-dinamicos" class="space-y-2 bg-slate-50 p-2 rounded-lg border border-slate-200 max-h-48 overflow-y-auto"></div>
+                        </div>
+
+                        <!-- BLOQUE CAMPING -->
+                        <div id="bloque-camping" class="hidden">
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Sitio de Camping Asignado</label>
+                            <select id="num-camping" onchange="window.actualizarCalendarios()" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold text-emerald-800">
+                                <option value="1">Sitio 1</option><option value="2">Sitio 2</option>
+                                <option value="3">Sitio 3</option><option value="4">Sitio 4</option>
+                                <option value="5">Sitio 5</option><option value="6">Sitio 6</option>
+                                <option value="7">Sitio 7</option><option value="8">Sitio 8</option>
+                                <option value="9">Sitio 9</option><option value="10">Sitio 10</option>
+                            </select>
+                        </div>
+
+                        <!-- BLOQUE EVENTOS -->
+                        <div id="bloque-eventos" class="hidden space-y-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Cantidad de Personas</label>
+                                <input type="number" id="cant-personas-eventos" min="1" value="1" onchange="window.calcularValorDinamico()" oninput="window.calcularValorDinamico()" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-sm font-bold">
+                                <p class="text-[11px] text-indigo-700 font-semibold bg-indigo-50 border border-indigo-200 rounded p-2 mt-1">A partir de la persona N°20 se cobra un valor extra por cada persona adicional.</p>
+                            </div>
+                            <div class="bg-amber-50 border border-amber-200 p-3 rounded-lg">
+                                <label class="block text-xs font-bold text-amber-800 uppercase mb-1"> Solicita aseo?</label>
+                                <select id="solicita-aseo" class="w-full p-2 bg-white border border-amber-300 rounded-lg text-sm font-semibold text-slate-800">
+                                    <option value="no">No</option>
+                                    <option value="si">Si</option>
+                                </select>
+                                <p class="mt-1.5 text-[11px] text-amber-700 font-semibold">El valor del aseo se coordina de manera presencial en el centro.</p>
+                            </div>
+                        </div>
+
+                        <!-- INSTITUCION Y GRADO -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Institucion / Rama</label>
+                                <select id="institucion" onchange="window.calcularValorDinamico()" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold">
+                                    <option value="FACH">FACH</option>
+                                    <option value="Ejercito">Ejercito de Chile</option>
+                                    <option value="Armada">Armada de Chile</option>
+                                    <option value="Carabineros">Carabineros</option>
+                                    <option value="PDI">PDI</option>
+                                    <option value="DGAC">DGAC</option>
+                                    <option value="Particular">Particular</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Grado Militar</label>
+                                <input type="text" id="grado-militar" placeholder="Ej: Cabo 1 / Civil" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold">
+                            </div>
+                        </div>
+
+                        <!-- DATOS TITULAR -->
+                        <div class="border-t border-slate-100 pt-3 space-y-2">
+                            <input type="text" id="nombre" placeholder="Nombre del Titular" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-sm">
+                            <input type="text" id="rut" placeholder="RUT Titular (ej: 12.345.678-9)" class="w-full p-2 bg-slate-50 border border-slate-200 rounded-lg text-sm">
+                            <div id="campos-contacto-extendidos" class="hidden space-y-2">
+                                <input type="email" id="correo-contacto" placeholder="Correo Electronico" class="w-full p-2 bg-white border border-slate-200 rounded-lg text-sm">
+                                <input type="text" id="telefono-contacto" placeholder="Numero Telefonico (+569...)" class="w-full p-2 bg-white border border-slate-200 rounded-lg text-sm">
+                            </div>
+                        </div>
+
+                        <!-- COTIZACION -->
+                        <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 space-y-1.5 shadow-inner">
+                            <p class="text-[10px] font-black text-blue-800 uppercase tracking-wider">Calculo Automatico de Arancel</p>
+                            <div id="detalle-cotizacion" class="text-xs text-slate-600 space-y-1 mb-2"></div>
+                            <div class="border-t border-blue-200 pt-1.5 flex justify-between items-center">
+                                <span class="text-xs font-bold text-blue-900">Total Estimado a Pagar:</span>
+                                <span id="cotiz-total" class="text-base font-black text-blue-950">$0 CLP</span>
+                            </div>
+                        </div>
+
+                        <button onclick="window.procesarReserva()" class="w-full mt-2 bg-blue-800 text-white font-bold py-2.5 rounded-lg text-sm shadow hover:bg-blue-900 transition flex items-center justify-center gap-2">
+                            <i data-lucide="send" class="w-4 h-4"></i> Enviar Solicitud de Arriendo
+                        </button>
+                    </div>
+                </div>
+
+                <!-- CALENDARIO -->
+                <div class="lg:col-span-2 space-y-6">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                        <div class="flex justify-between items-center border-b border-slate-100 pb-2 mb-4">
+                            <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                                <i data-lucide="calendar" class="text-blue-600 w-5 h-5"></i> Selector de Fecha (<span id="ano-leyenda">2026</span>)
+                            </h2>
+                            <button onclick="window.limpiarFechas()" class="text-[11px] font-bold text-rose-600 hover:underline bg-rose-50 px-2 py-1 rounded">Limpiar Fechas</button>
+                        </div>
+                        <div class="max-w-md mx-auto">
+                            <div class="flex justify-between items-center mb-2">
+                                <label class="text-xs font-black text-slate-600 uppercase">Seleccione el Mes</label>
+                                <select id="selector-mes" onchange="window.actualizarCalendarios()" class="p-1.5 border border-slate-200 rounded text-xs font-bold text-slate-700 bg-slate-50"></select>
+                            </div>
+                            <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-black text-slate-400 mb-1">
+                                <div>LUN</div><div>MAR</div><div>MIE</div><div>JUE</div><div>VIE</div><div>SAB</div><div>DOM</div>
+                            </div>
+                            <div id="calendario-unico" class="grid grid-cols-7 gap-1 p-3 bg-slate-50 rounded-lg border border-slate-200"></div>
+                            <div class="mt-4 bg-slate-100 rounded-lg p-3 border border-slate-200 text-center flex flex-col sm:flex-row justify-around items-center gap-2 text-[11px]">
+                                <div class="flex items-center gap-1"><span class="w-3 h-3 bg-emerald-600 block rounded shadow-sm"></span> Disponible</div>
+                                <div class="flex items-center gap-1"><span class="w-3 h-3 bg-amber-500 block rounded shadow-sm"></span> Reservado</div>
+                                <div class="flex items-center gap-1"><span class="w-3 h-3 block rounded border border-red-400 dia-bloqueado"></span> Bloqueado</div>
+                            </div>
+                            <div class="mt-4 bg-slate-100 rounded-lg p-3 border border-slate-200 text-center">
+                                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Periodo Seleccionado</p>
+                                <div class="flex items-center justify-center gap-2 text-sm">
+                                    <span id="lbl-inicio" class="text-blue-800 font-black bg-white px-2.5 py-1 rounded shadow-sm border border-slate-200">--</span>
+                                    <span class="text-slate-400 font-bold">-</span>
+                                    <span id="lbl-termino" class="text-blue-800 font-black bg-white px-2.5 py-1 rounded shadow-sm border border-slate-200">--</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VISTA CALIDAD / OIRS -->
+        <section id="vista-calidad" class="hidden max-w-xl mx-auto bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+            <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2 mb-4 border-b border-slate-100 pb-2">
+                <i data-lucide="heart-handshake" class="text-emerald-600 w-5 h-5"></i> Sistema de Calidad y Atencion OIRS
+            </h2>
+            <div class="space-y-3">
+                <input type="text" id="oirs-nombre" placeholder="Nombre Completo" class="w-full p-2 bg-slate-50 border rounded-lg text-sm">
+                <input type="text" id="oirs-contacto" placeholder="Telefono o Correo" class="w-full p-2 bg-slate-50 border rounded-lg text-sm">
+                <select id="oirs-tipo" class="w-full p-2 bg-slate-50 border rounded-lg text-sm">
+                    <option value="Sugerencia"> Sugerencia</option>
+                    <option value="Reclamo"> Reclamo</option>
+                    <option value="Felicitacion"> Felicitacion</option>
+                    <option value="Consulta"> Consulta</option>
+                </select>
+                <textarea id="oirs-mensaje" rows="4" placeholder="Escriba su mensaje..." class="w-full p-2.5 bg-slate-50 border rounded-lg text-sm"></textarea>
+                <button onclick="window.enviarMensajeOIRS()" class="w-full bg-emerald-700 text-white font-bold py-2.5 rounded-lg text-sm hover:bg-emerald-800 transition">Enviar Mensaje</button>
+            </div>
+        </section>
+
+        <!-- VISTA ADMINISTRACION -->
+        <section id="vista-admin" class="hidden space-y-6">
+
+            <div class="flex gap-2 bg-white p-2 rounded-xl shadow-sm border border-slate-200 overflow-x-auto">
+                <button onclick="window.cambiarSubVistaAdmin('dashboard')" id="btn-adm-dashboard" class="admin-section-btn active px-4 py-2 rounded-lg text-xs font-bold text-slate-600 transition whitespace-nowrap"> Dashboard Financiero</button>
+                <button onclick="window.cambiarSubVistaAdmin('precios')" id="btn-adm-precios" class="admin-section-btn px-4 py-2 rounded-lg text-xs font-bold text-slate-600 transition whitespace-nowrap"> Matriz de Tarifas</button>
+                <button onclick="window.cambiarSubVistaAdmin('calendario')" id="btn-adm-calendario" class="admin-section-btn px-4 py-2 rounded-lg text-xs font-bold text-slate-600 transition whitespace-nowrap"> Control Operativo y Bloqueos</button>
+                <button onclick="window.cambiarSubVistaAdmin('oirs')" id="btn-adm-oirs" class="admin-section-btn px-4 py-2 rounded-lg text-xs font-bold text-slate-600 transition whitespace-nowrap"> Buzon OIRS</button>
+            </div>
+
+            <!-- DASHBOARD -->
+            <div id="sub-admin-dashboard" class="space-y-6">
+                <div class="bg-gradient-to-r from-blue-900 to-indigo-950 p-5 rounded-xl shadow-sm border text-white">
+                    <h3 class="text-sm font-black uppercase tracking-wider flex items-center gap-2 mb-3 text-amber-400">
+                        <i data-lucide="database-backup"></i> Carga de Datos Historicos / Ventas Pasadas
+                    </h3>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 text-slate-900">
+                        <div><span class="block text-[10px] font-bold text-slate-300 uppercase mb-0.5">Servicio</span>
+                            <select id="hist-servicio" class="w-full p-1.5 bg-white rounded text-xs font-semibold">
+                                <option value="cabanas">Cabañas</option><option value="camping">Camping</option>
+                                <option value="tinajas">Tinajas</option><option value="eventos">Eventos</option>
+                                <option value="picnic">Picnic</option><option value="estacionamiento">Estac.</option>
+                                <option value="kayaks">Kayaks</option>
+                            </select></div>
+                        <div><span class="block text-[10px] font-bold text-slate-300 uppercase mb-0.5">Unidad/Bloque</span>
+                            <input type="text" id="hist-unidad" placeholder="Ej: 1" class="w-full p-1.5 bg-white rounded text-xs font-semibold"></div>
+                        <div><span class="block text-[10px] font-bold text-slate-300 uppercase mb-0.5">Institucion</span>
+                            <select id="hist-institucion" class="w-full p-1.5 bg-white rounded text-xs font-semibold">
+                                <option value="FACH">FACH</option><option value="Ejercito">Ejercito</option>
+                                <option value="Armada">Armada</option><option value="Carabineros">Carabineros</option>
+                                <option value="PDI">PDI</option><option value="DGAC">DGAC</option>
+                                <option value="Particular">Particular</option>
+                            </select></div>
+                        <div><span class="block text-[10px] font-bold text-slate-300 uppercase mb-0.5">Fecha Inicio</span>
+                            <input type="date" id="hist-desde" class="w-full p-1.5 bg-white rounded text-xs font-semibold"></div>
+                        <div><span class="block text-[10px] font-bold text-slate-300 uppercase mb-0.5">Fecha Termino</span>
+                            <input type="date" id="hist-hasta" class="w-full p-1.5 bg-white rounded text-xs font-semibold"></div>
+                        <div><span class="block text-[10px] font-bold text-slate-300 uppercase mb-0.5">Total Cobrado ($)</span>
+                            <input type="number" id="hist-total" placeholder="Ej: 90000" class="w-full p-1.5 bg-white rounded text-xs font-bold text-emerald-800"></div>
+                        <div class="flex items-end">
+                            <button onclick="window.agregarReservaHistorica()" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-black py-1.5 rounded text-xs transition shadow">Cargar Registro</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 flex items-center justify-between shadow-sm">
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-400 uppercase">Ingresos Historicos Globales</p>
+                            <h3 id="stat-ingresos" class="text-2xl font-black text-slate-800">$0</h3>
+                        </div>
+                        <div class="p-3 bg-green-50 text-green-600 rounded-lg"><i data-lucide="circle-dollar-sign" class="w-8 h-8"></i></div>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 flex items-center justify-between shadow-sm">
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-400 uppercase">Total Transacciones Registradas</p>
+                            <h3 id="stat-ticket-promedio" class="text-2xl font-black text-blue-800">0</h3>
+                        </div>
+                        <div class="p-3 bg-blue-50 text-blue-600 rounded-lg"><i data-lucide="wallet" class="w-8 h-8"></i></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                        <h3 class="text-sm font-bold text-slate-700 mb-4 border-b pb-2">Distribucion de Ingresos por Servicio</h3>
+                        <canvas id="graficoServicios" class="w-full max-h-64"></canvas>
+                    </div>
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                        <h3 class="text-sm font-bold text-slate-700 mb-4 border-b pb-2">Ventas Mensuales (Tendencia Global)</h3>
+                        <canvas id="graficoMeses" class="w-full max-h-64"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MATRIZ DE PRECIOS -->
+            <div id="sub-admin-precios" class="hidden bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                <div class="flex justify-between items-end border-b border-slate-200 pb-4 mb-4">
+                    <div>
+                        <h2 class="text-lg font-black text-slate-800 flex items-center gap-2">
+                            <i data-lucide="coins" class="text-amber-500"></i> Matriz de Precios por Institucion
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-1">Seleccione Socio o No Socio para ver y editar las tarifas correspondientes.</p>
+                    </div>
+                    <button onclick="window.guardarTarifas()" class="bg-blue-800 text-white px-4 py-2 rounded-lg text-xs font-bold shadow hover:bg-blue-900 flex items-center gap-2">
+                        <i data-lucide="save" class="w-4 h-4"></i> Guardar Cambios
+                    </button>
+                </div>
+
+                <!-- DESCUENTO FACH -->
+                <div class="bg-blue-50 border border-blue-200 p-4 rounded-lg mb-4 flex items-center justify-between flex-wrap gap-3">
+                    <div>
+                        <h3 class="text-sm font-black text-blue-900 flex items-center gap-2"><i data-lucide="badge-percent" class="w-4 h-4"></i> Beneficio Exclusivo FACH — Solo Cabañas</h3>
+                        <p class="text-xs text-blue-700 mt-0.5">Descuento aplicable <b>ESTRICTAMENTE de Lunes a Jueves y ÚNICAMENTE en el servicio de Cabañas</b>.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="input-desc-fach" class="w-20 p-2 border border-blue-300 rounded text-center font-bold text-blue-900 bg-white">
+                        <span class="font-black text-blue-900">%</span>
+                    </div>
+                </div>
+
+                <!-- RECARGO MASCOTAS -->
+                <div class="bg-amber-50 border border-amber-200 p-4 rounded-lg mb-6 flex items-center justify-between flex-wrap gap-3">
+                    <div>
+                        <h3 class="text-sm font-black text-amber-900 flex items-center gap-2"> Cargo por Mascotas (Cabañas)</h3>
+                        <p class="text-xs text-amber-700 mt-0.5">Monto fijo aplicado cuando el cliente lleva mascotas. <b>Sin descuentos sobre este cargo.</b></p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-amber-900">$</span>
+                        <input type="number" id="input-cargo-mascota" class="w-24 p-2 border border-amber-300 rounded text-center font-bold text-amber-900 bg-white">
+                        <span class="font-bold text-amber-900">CLP</span>
+                    </div>
+                </div>
+
+                <!-- CARGO EXTRA EVENTOS -->
+                <div class="bg-indigo-50 border border-indigo-200 p-4 rounded-lg mb-6">
+                    <h3 class="text-sm font-black text-indigo-900 flex items-center gap-2 mb-2"><i data-lucide="users" class="w-4 h-4"></i> Cargo Extra por Persona Adicional - Salon de Eventos</h3>
+                    <p class="text-xs text-indigo-700 mb-3">A partir de la persona N°20 se cobra un valor extra por cada persona adicional en el Salon de Eventos. Configure el monto por institucion.</p>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead>
+                                <tr class="bg-indigo-800 text-white font-bold">
+                                    <th class="p-2 border border-indigo-700">Concepto</th>
+                                    <th class="p-2 border border-indigo-700 text-center">FACH</th>
+                                    <th class="p-2 border border-indigo-700 text-center">Ejercito</th>
+                                    <th class="p-2 border border-indigo-700 text-center">Armada</th>
+                                    <th class="p-2 border border-indigo-700 text-center">Carabineros</th>
+                                    <th class="p-2 border border-indigo-700 text-center">PDI</th>
+                                    <th class="p-2 border border-indigo-700 text-center">DGAC</th>
+                                    <th class="p-2 border border-indigo-700 text-center bg-indigo-700">Particular</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="p-2 border border-slate-200 font-bold bg-indigo-50 uppercase text-[11px]">Cargo Extra x Persona</td>
+                                    <td class="p-1 border border-slate-200"><div class="flex items-center"><span class="text-slate-400 mr-1">$</span><input type="number" id="td_extra_eventos_FACH" value="0" class="w-full text-right bg-transparent border-b focus:border-indigo-500 outline-none text-xs font-semibold"></div></td>
+                                    <td class="p-1 border border-slate-200"><div class="flex items-center"><span class="text-slate-400 mr-1">$</span><input type="number" id="td_extra_eventos_Ejercito" value="0" class="w-full text-right bg-transparent border-b focus:border-indigo-500 outline-none text-xs font-semibold"></div></td>
+                                    <td class="p-1 border border-slate-200"><div class="flex items-center"><span class="text-slate-400 mr-1">$</span><input type="number" id="td_extra_eventos_Armada" value="0" class="w-full text-right bg-transparent border-b focus:border-indigo-500 outline-none text-xs font-semibold"></div></td>
+                                    <td class="p-1 border border-slate-200"><div class="flex items-center"><span class="text-slate-400 mr-1">$</span><input type="number" id="td_extra_eventos_Carabineros" value="0" class="w-full text-right bg-transparent border-b focus:border-indigo-500 outline-none text-xs font-semibold"></div></td>
+                                    <td class="p-1 border border-slate-200"><div class="flex items-center"><span class="text-slate-400 mr-1">$</span><input type="number" id="td_extra_eventos_PDI" value="0" class="w-full text-right bg-transparent border-b focus:border-indigo-500 outline-none text-xs font-semibold"></div></td>
+                                    <td class="p-1 border border-slate-200"><div class="flex items-center"><span class="text-slate-400 mr-1">$</span><input type="number" id="td_extra_eventos_DGAC" value="0" class="w-full text-right bg-transparent border-b focus:border-indigo-500 outline-none text-xs font-semibold"></div></td>
+                                    <td class="p-1 border border-slate-200"><div class="flex items-center"><span class="text-slate-400 mr-1">$</span><input type="number" id="td_extra_eventos_Particular" value="0" class="w-full text-right bg-transparent border-b focus:border-indigo-500 outline-none text-xs font-semibold"></div></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TABLA UNICA DINAMICA SOCIO / NO SOCIO -->
+                <div class="bg-emerald-50 border border-emerald-200 p-4 rounded-lg mb-6 space-y-4">
+                    <h3 class="text-sm font-black text-emerald-900 flex items-center gap-2"><i data-lucide="users" class="w-4 h-4"></i> Tarifas Diferenciadas: Socio / No Socio</h3>
+                    <p class="text-xs text-emerald-700">Alterne entre Socio y No Socio. Los valores en la tabla cambiaran segun el set seleccionado para que pueda editar cada uno por separado.</p>
+
+                    <div class="flex gap-2">
+                        <button onclick="window.setModoSocio(true)" id="btn-modo-socio" class="px-4 py-2 rounded-lg text-xs font-bold border-2 border-emerald-600 bg-emerald-600 text-white transition"> Socio</button>
+                        <button onclick="window.setModoSocio(false)" id="btn-modo-no-socio" class="px-4 py-2 rounded-lg text-xs font-bold border-2 border-slate-300 bg-white text-slate-600 transition"> No Socio</button>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <p id="label-modo-tabla" class="text-xs font-bold text-emerald-800 mb-2">Mostrando precios para <span class="uppercase tracking-wider bg-emerald-200 px-1.5 py-0.5 rounded">Socios del Centro</span></p>
+                        <table class="w-full text-left text-xs border-collapse min-w-[800px]">
+                            <thead>
+                                <tr id="tabla-dinamica-head" class="bg-emerald-800 text-white font-bold">
+                                    <th class="p-2 border border-emerald-700">Servicio</th>
+                                    <th class="p-2 border border-emerald-700 text-center">FACH</th>
+                                    <th class="p-2 border border-emerald-700 text-center">Ejercito</th>
+                                    <th class="p-2 border border-emerald-700 text-center">Armada</th>
+                                    <th class="p-2 border border-emerald-700 text-center">Carabineros</th>
+                                    <th class="p-2 border border-emerald-700 text-center">PDI</th>
+                                    <th class="p-2 border border-emerald-700 text-center">DGAC</th>
+                                    <th class="p-2 border border-emerald-700 text-center bg-emerald-700">Particular</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabla-dinamica-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CONTROL OPERATIVO -->
+            <div id="sub-admin-calendario" class="hidden bg-white p-6 rounded-xl shadow-sm border border-slate-200 space-y-6">
+
+                <!-- BLOQUEOS -->
+                <div class="bg-rose-50 border border-rose-200 p-4 rounded-xl">
+                    <h3 class="text-sm font-black text-rose-950 uppercase flex items-center gap-2 mb-2">
+                        <i data-lucide="ban" class="text-rose-600"></i> Bloqueos de Seguridad / Mantencion
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
+                        <div>
+                            <label class="block text-[10px] font-bold text-rose-900 uppercase mb-1">Servicio</label>
+                            <select id="bloqueo-servicio" onchange="window.actualizarSelectUnidadBloqueo()" class="w-full p-2 bg-white border border-rose-300 rounded text-xs font-semibold">
+                                <option value="centro_completo"> Centro Completo</option>
+                                <option value="cabanas"> Cabanas</option>
+                                <option value="camping"> Camping</option>
+                                <option value="tinajas"> Tinajas</option>
+                                <option value="eventos"> Salon de Eventos</option>
+                                <option value="picnic"> Picnic</option>
+                                <option value="estacionamiento"> Estacionamiento</option>
+                                <option value="kayaks"> Kayaks</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-rose-900 uppercase mb-1">Unidad</label>
+                            <select id="bloqueo-unidad" class="w-full p-2 bg-white border border-rose-300 rounded text-xs font-semibold">
+                                <option value="Todos">Todos / General</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-rose-900 uppercase mb-1">Desde</label>
+                            <input type="date" id="bloqueo-inicio" class="w-full p-1.5 bg-white border border-rose-300 rounded text-xs font-semibold">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold text-rose-900 uppercase mb-1">Hasta</label>
+                            <input type="date" id="bloqueo-fin" class="w-full p-1.5 bg-white border border-rose-300 rounded text-xs font-semibold">
+                        </div>
+                        <button onclick="window.agregarBloqueo()" class="w-full bg-rose-700 hover:bg-rose-800 text-white font-bold py-2 rounded text-xs shadow transition">Aplicar Bloqueo</button>
+                    </div>
+                    <div class="mt-4 bg-white rounded-lg border border-rose-100 overflow-hidden max-h-36 overflow-y-auto">
+                        <table class="w-full text-left text-[11px]">
+                            <thead class="bg-rose-100 font-bold text-rose-950">
+                                <tr><th class="p-1.5">Servicio</th><th class="p-1.5">Unidad</th><th class="p-1.5">Inicio</th><th class="p-1.5">Termino</th><th class="p-1.5 text-center">Accion</th></tr>
+                            </thead>
+                            <tbody id="lista-bloqueos-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- CONTROL VISUAL -->
+                <div>
+                    <h2 class="text-sm font-black text-slate-800 uppercase flex items-center gap-2 border-b border-slate-100 pb-3 mb-4">
+                        <i data-lucide="layers" class="text-blue-700"></i> Panel de Control Operativo
+                    </h2>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 mb-4">
+                        <button onclick="window.setServicioAdminFiltro('cabanas')"       id="btn-f-cabanas"       class="btn-filtro-admin p-2 rounded-xl text-left border bg-white"><span class="block text-[9px] font-bold text-slate-400 uppercase">Cabañas</span><span class="text-xs font-black text-slate-700"> Noches</span></button>
+                        <button onclick="window.setServicioAdminFiltro('camping')"       id="btn-f-camping"       class="btn-filtro-admin p-2 rounded-xl text-left border bg-white"><span class="block text-[9px] font-bold text-slate-400 uppercase">Camping</span><span class="text-xs font-black text-green-950"> Noches</span></button>
+                        <button onclick="window.setServicioAdminFiltro('tinajas')"       id="btn-f-tinajas"       class="btn-filtro-admin p-2 rounded-xl text-left border bg-white"><span class="block text-[9px] font-bold text-slate-400 uppercase">Tinajas</span><span class="text-xs font-black text-blue-700"> Bloques</span></button>
+                        <button onclick="window.setServicioAdminFiltro('eventos')"       id="btn-f-eventos"       class="btn-filtro-admin p-2 rounded-xl text-left border bg-white"><span class="block text-[9px] font-bold text-slate-400 uppercase">Eventos</span><span class="text-xs font-black text-amber-600"> Dia</span></button>
+                        <button onclick="window.setServicioAdminFiltro('picnic')"        id="btn-f-picnic"        class="btn-filtro-admin p-2 rounded-xl text-left border bg-white"><span class="block text-[9px] font-bold text-slate-400 uppercase">Picnic</span><span class="text-xs font-black text-orange-700"> Quincho</span></button>
+                        <button onclick="window.setServicioAdminFiltro('estacionamiento')" id="btn-f-estacionamiento" class="btn-filtro-admin p-2 rounded-xl text-left border bg-white"><span class="block text-[9px] font-bold text-slate-400 uppercase">Estac.</span><span class="text-xs font-black text-purple-700"> Diario</span></button>
+                        <button onclick="window.setServicioAdminFiltro('kayaks')"        id="btn-f-kayaks"        class="btn-filtro-admin p-2 rounded-xl text-left border bg-white"><span class="block text-[9px] font-bold text-slate-400 uppercase">Kayaks</span><span class="text-xs font-black text-emerald-700"> Horas</span></button>
+                    </div>
+                    <div id="contenedor-sub-unidades" class="bg-slate-100 p-2 rounded-lg border mb-4 hidden">
+                        <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-1.5">Unidad Especifica:</span>
+                        <div id="lista-sub-unidades" class="flex flex-wrap gap-1.5"></div>
+                    </div>
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-1 bg-slate-50 p-4 rounded-xl border">
+                            <div class="flex justify-between items-center mb-3">
+                                <h3 id="titulo-calendario-servicio" class="text-xs font-black text-slate-700 uppercase">Calendario</h3>
+                                <select id="admin-selector-mes" onchange="window.renderizarCalendarioAdmin()" class="p-1 border rounded text-xs font-bold bg-white"></select>
+                            </div>
+                            <div id="calendario-admin-visual" class="grid grid-cols-7 gap-1 p-2 bg-white rounded-lg border"></div>
+                        </div>
+                        <div class="lg:col-span-2">
+                            <div class="bg-slate-100 p-3 rounded-lg border h-full">
+                                <h3 class="text-xs font-black text-slate-800 uppercase flex items-center gap-1 border-b pb-1.5 mb-2">
+                                    <i data-lucide="search" class="w-3.5 h-3.5"></i> Movimientos del Dia: <span id="admin-fecha-seleccionada" class="text-blue-900 font-black">--</span>
+                                </h3>
+                                <div id="admin-detalles-dia" class="space-y-2 max-h-[300px] overflow-y-auto">
+                                    <p class="text-xs text-slate-400 italic text-center py-8">Seleccione un dia para auditar arriendos.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BUZON OIRS -->
+            <div id="sub-admin-oirs" class="hidden bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                <h2 class="text-lg font-black text-slate-800 flex items-center gap-2 mb-4 border-b border-slate-200 pb-3">
+                    <i data-lucide="inbox" class="text-emerald-600 w-5 h-5"></i> Buzon OIRS - Sugerencias, Reclamos, Felicitaciones y Consultas
+                </h2>
+                <div class="flex items-center justify-between mb-4">
+                    <p id="oirs-contador" class="text-xs text-slate-500 font-semibold">0 mensajes recibidos</p>
+                    <button onclick="window.exportarOirsCSV()" class="bg-blue-800 text-white px-3 py-1.5 rounded text-xs font-bold hover:bg-blue-900 transition flex items-center gap-1">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i> Exportar CSV
+                    </button>
+                </div>
+                <div id="oirs-lista" class="space-y-3 max-h-[500px] overflow-y-auto">
+                    <p class="text-xs text-slate-400 italic text-center py-10">No hay mensajes OIRS ingresados aún.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+<script>
+const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const ANIO_ACTUAL = 2026;
+const INSTITUCIONES_LISTA = ["FACH","Ejercito","Armada","Carabineros","PDI","DGAC","Particular"];
+const SERVICIOS_INFO = { cabanas:"Cabañas", camping:"Camping", tinajas:"Tinajas", eventos:"Eventos", picnic:"Picnic", estacionamiento:"Estac.", kayaks:"Kayaks" };
+
+const TARIFAS_DEFAULT = {
+    cabanas:        { FACH:45000, Ejercito:50000, Armada:50000, Carabineros:50000, PDI:50000, DGAC:50000, Particular:75000 },
+    camping:        { FACH:10000, Ejercito:12000, Armada:12000, Carabineros:12000, PDI:12000, DGAC:12000, Particular:20000 },
+    tinajas:        { FACH:25000, Ejercito:30000, Armada:30000, Carabineros:30000, PDI:30000, DGAC:30000, Particular:40000 },
+    eventos:        { FACH:120000, Ejercito:150000, Armada:150000, Carabineros:150000, PDI:150000, DGAC:150000, Particular:250000 },
+    picnic:         { FACH:8000, Ejercito:10000, Armada:10000, Carabineros:10000, PDI:10000, DGAC:10000, Particular:15000 },
+    estacionamiento:{ FACH:3000, Ejercito:4000, Armada:4000, Carabineros:4000, PDI:4000, DGAC:4000, Particular:6000 },
+    kayaks:         { FACH:5000, Ejercito:6000, Armada:6000, Carabineros:6000, PDI:6000, DGAC:6000, Particular:10000 }
+};
+
+function clonarTarifas(src) {
+    let out = {};
+    Object.keys(src).forEach(srv => {
+        out[srv] = {};
+        INSTITUCIONES_LISTA.forEach(inst => { out[srv][inst] = src[srv][inst]; });
+    });
+    return out;
+}
+
+let configGlobal = { descuento_fach: 20, cargo_mascota: 15000, eventos_extra_persona_socio: { FACH:5000, Ejercito:6000, Armada:6000, Carabineros:6000, PDI:6000, DGAC:6000, Particular:10000 }, eventos_extra_persona_nosocio: { FACH:8000, Ejercito:10000, Armada:10000, Carabineros:10000, PDI:10000, DGAC:10000, Particular:15000 } };
+let tarifas = {};
+let tarifasNoSocio = {};
+let modoSocioActivo = true;
+let esAdminAutenticado = false;
+let fechaInicio = null, fechaTermino = null;
+let mesActualIndex = new Date().getMonth();
+let adminServicioFiltro = 'cabanas', adminSubUnidadSeleccionada = '1', adminMesIndex = new Date().getMonth();
+let chartIngresos, chartMeses;
+let adminDiaActual = null;
+
+window.onload = function() {
+    lucide.createIcons();
+    if(!localStorage.getItem('reservas_la_poza'))   localStorage.setItem('reservas_la_poza', JSON.stringify([]));
+    if(!localStorage.getItem('oirs_la_poza'))        localStorage.setItem('oirs_la_poza', JSON.stringify([]));
+    if(!localStorage.getItem('bloqueos_la_poza'))    localStorage.setItem('bloqueos_la_poza', JSON.stringify([]));
+
+    tarifas = localStorage.getItem('tarifas_la_poza')
+        ? JSON.parse(localStorage.getItem('tarifas_la_poza'))
+        : clonarTarifas(TARIFAS_DEFAULT);
+    localStorage.setItem('tarifas_la_poza', JSON.stringify(tarifas));
+
+    tarifasNoSocio = localStorage.getItem('tarifas_nosocio_la_poza')
+        ? JSON.parse(localStorage.getItem('tarifas_nosocio_la_poza'))
+        : clonarTarifas(TARIFAS_DEFAULT);
+    localStorage.setItem('tarifas_nosocio_la_poza', JSON.stringify(tarifasNoSocio));
+
+    configGlobal = localStorage.getItem('config_la_poza')
+        ? JSON.parse(localStorage.getItem('config_la_poza'))
+        : configGlobal;
+    if(configGlobal.cargo_mascota  === undefined) configGlobal.cargo_mascota  = 15000;
+    if(!configGlobal.eventos_extra_persona_socio) configGlobal.eventos_extra_persona_socio = { FACH:5000, Ejercito:6000, Armada:6000, Carabineros:6000, PDI:6000, DGAC:6000, Particular:10000 };
+    if(!configGlobal.eventos_extra_persona_nosocio) configGlobal.eventos_extra_persona_nosocio = { FACH:8000, Ejercito:10000, Armada:10000, Carabineros:10000, PDI:10000, DGAC:10000, Particular:15000 };
+    localStorage.setItem('config_la_poza', JSON.stringify(configGlobal));
+
+    window.poblarSelectoresMeses();
+    window.evaluarServicio();
+    window.actualizarCalendarios();
+    window.actualizarSelectUnidadBloqueo();
+};
+
+window.abrirModalLogin = function() {
+    if(esAdminAutenticado) { window.cambiarVista('admin'); window.cambiarSubVistaAdmin('dashboard'); }
+    else document.getElementById('modal-login').classList.remove('hidden');
+};
+window.cerrarModalLogin = function() { document.getElementById('modal-login').classList.add('hidden'); };
+window.procesarLogin = function() {
+    const u = document.getElementById('login-user').value.trim();
+    const p = document.getElementById('login-pass').value;
+    if(u === "ADMINCRLPF" && p === "A.CRLPF2042") {
+        esAdminAutenticado = true;
+        window.cerrarModalLogin();
+        window.cambiarVista('admin');
+        window.cambiarSubVistaAdmin('dashboard');
+        document.getElementById('login-user').value = '';
+        document.getElementById('login-pass').value = '';
+    } else { alert("Usuario o contrasena incorrectos. Acceso denegado."); }
+};
+
+window.cambiarVista = function(vista) {
+    ['vista-clientes','vista-calidad','vista-admin'].forEach(v => document.getElementById(v).classList.add('hidden'));
+    ['tab-clientes','tab-calidad','tab-admin'].forEach(t => document.getElementById(t).classList.remove('active'));
+    document.getElementById('vista-' + vista).classList.remove('hidden');
+    document.getElementById('tab-' + vista).classList.add('active');
+    if(vista === 'admin') window.iniciarDashboardAdmin();
+};
+
+window.cambiarSubVistaAdmin = function(sub) {
+    ['sub-admin-dashboard','sub-admin-precios','sub-admin-calendario','sub-admin-oirs'].forEach(v => {
+        const el = document.getElementById(v);
+        if(el) el.classList.add('hidden');
+    });
+    ['btn-adm-dashboard','btn-adm-precios','btn-adm-calendario','btn-adm-oirs'].forEach(b => {
+        const el = document.getElementById(b);
+        if(el) el.classList.remove('active');
+    });
+    const target = document.getElementById('sub-admin-' + sub);
+    if(target) target.classList.remove('hidden');
+    const btn = document.getElementById('btn-adm-' + sub);
+    if(btn) btn.classList.add('active');
+    if(sub === 'dashboard')  window.iniciarDashboardAdmin();
+    if(sub === 'precios')    window.renderizarTablaTarifas();
+    if(sub === 'calendario') { window.setServicioAdminFiltro('cabanas'); window.listarBloqueos(); }
+    if(sub === 'oirs')       window.renderizarOirs();
+};
+
+window.poblarSelectoresMeses = function() {
+    const selCli = document.getElementById('selector-mes');
+    const selAdm = document.getElementById('admin-selector-mes');
+    document.getElementById('ano-leyenda').innerText = ANIO_ACTUAL;
+    MESES.forEach((m, i) => {
+        selCli.add(new Option(m, i, false, i === mesActualIndex));
+        selAdm.add(new Option(m, i, false, i === adminMesIndex));
+    });
+};
+
+window.evaluarServicio = function() {
+    const s = document.getElementById('servicio').value;
+    ['advertencia-clima','bloque-horario-kayak','bloque-horario-tinaja','bloque-cabana','bloque-camping','bloque-eventos','campos-contacto-extendidos'].forEach(id => document.getElementById(id).classList.add('hidden'));
+
+    if(['tinajas','cabanas','eventos'].includes(s)) document.getElementById('campos-contacto-extendidos').classList.remove('hidden');
+    if(s === 'kayaks')  { document.getElementById('advertencia-clima').classList.remove('hidden'); document.getElementById('bloque-horario-kayak').classList.remove('hidden'); }
+    if(s === 'tinajas') document.getElementById('bloque-horario-tinaja').classList.remove('hidden');
+    if(s === 'cabanas') { document.getElementById('bloque-cabana').classList.remove('hidden'); window.generarCamposPasajeros(); }
+    if(s === 'camping') document.getElementById('bloque-camping').classList.remove('hidden');
+    if(s === 'eventos') document.getElementById('bloque-eventos').classList.remove('hidden');
+    window.limpiarFechas();
+    window.calcularValorDinamico();
+};
+
+window.generarCamposPasajeros = function() {
+    const cant = parseInt(document.getElementById('cant-personas-cabana').value) || 1;
+    const cont = document.getElementById('contenedor-pasajeros-dinamicos');
+    cont.innerHTML = '';
+    // Persona 1 ya es el titular — se registran desde la persona 2
+    if(cant < 2) {
+        cont.innerHTML = '<p class="text-[10px] text-slate-400 italic p-1">Solo 1 persona — no se requieren datos adicionales.</p>';
+        return;
+    }
+    cont.innerHTML = '<p class="text-[10px] font-black text-slate-400 uppercase mb-1">Acompañantes (desde persona 2)</p>';
+    for(let i = 2; i <= cant; i++) {
+        cont.innerHTML += '<div class="p-1.5 border border-slate-200 bg-white rounded space-y-1 text-xs">' +
+            '<span class="font-bold text-blue-900 text-[10px]">Persona N° ' + i + '</span>' +
+            '<div class="grid grid-cols-3 gap-1">' +
+            '<input type="text" id="pax-nombre-' + i + '" placeholder="Nombre completo" class="p-1 bg-slate-50 border rounded text-[11px]">' +
+            '<input type="text" id="pax-rut-' + i + '" placeholder="RUT" class="p-1 bg-slate-50 border rounded text-[11px]">' +
+            '<input type="text" id="pax-parentesco-' + i + '" placeholder="Parentesco" class="p-1 bg-slate-50 border rounded text-[11px]">' +
+            '</div></div>';
+    }
+};
+
+document.addEventListener('change', function(e) {
+    if(e.target && e.target.id === 'lleva-mascotas') {
+        const aviso = document.getElementById('aviso-mascota');
+        aviso.classList.toggle('hidden', e.target.value !== 'si');
+        window.calcularValorDinamico();
+    }
+});
+
+window.validarHorasKayak = function() {
+    const el = document.getElementById('cantidad-horas-kayak');
+    if(!el) return;
+    let v = parseInt(el.value) || 1;
+    if(v < 1) v = 1;
+    if(v > 3) v = 3;
+    el.value = v;
+};
+
+window.getHoyString = function() {
+    const hoy = new Date();
+    return hoy.getFullYear() + '-' + String(hoy.getMonth()+1).padStart(2,'0') + '-' + String(hoy.getDate()).padStart(2,'0');
+};
+
+window.calcularValorDinamico = function() {
+    const servicio  = document.getElementById('servicio').value;
+    const inst      = document.getElementById('institucion').value;
+    const esSocio   = document.getElementById('es-socio').value === 'socio';
+    let precioBase  = esSocio ? (tarifas[servicio][inst] || 0) : (tarifasNoSocio[servicio][inst] || 0);
+
+    let htmlDetalle = '';
+    let total = 0;
+
+    if(!esSocio) {
+        htmlDetalle += '<div class="text-orange-600 font-bold flex justify-between"><span>Tarifa No Socio (' + inst + '):</span><span>$' + precioBase.toLocaleString('es-CL') + '</span></div>';
+    } else {
+        htmlDetalle += '<div class="flex justify-between text-slate-500"><span>Tarifa Socio (' + inst + '):</span><span>$' + precioBase.toLocaleString('es-CL') + '</span></div>';
+    }
+
+    if(fechaInicio && fechaTermino) {
+        let fechaIter = new Date(fechaInicio);
+
+        if(['tinajas','kayaks','eventos','picnic','estacionamiento'].includes(servicio)) {
+            let cant = (servicio === 'kayaks') ? (parseInt(document.getElementById('cantidad-horas-kayak').value) || 1) : 1;
+            let pDia = precioBase;
+            htmlDetalle += '<div class="flex justify-between"><span>Subtotal (' + SERVICIOS_INFO[servicio] + '):</span><span>$' + (pDia * cant).toLocaleString('es-CL') + '</span></div>';
+            total = pDia * cant;
+        } else {
+            let noches = Math.ceil(Math.abs(fechaTermino - fechaInicio) / (1000*60*60*24));
+            if(noches === 0) noches = 1;
+            htmlDetalle += '<div class="font-bold text-slate-700 mb-1">Desglose de ' + noches + ' noches:</div>';
+
+            for(let i = 0; i < noches; i++) {
+                const diaSemana = fechaIter.getDay();
+                const esHabilFACH = (diaSemana >= 1 && diaSemana <= 4);
+                let pNoche = precioBase;
+
+                if(servicio === 'cabanas' && inst === 'FACH' && esSocio && esHabilFACH) {
+                    pNoche = Math.round(precioBase * (1 - (configGlobal.descuento_fach / 100)));
+                    htmlDetalle += '<div class="flex justify-between pl-2 text-emerald-700 text-[11px]"><span>Noche ' + (i+1) + ' (Lun-Jue FACH -' + configGlobal.descuento_fach + '%):</span><span>$' + pNoche.toLocaleString('es-CL') + '</span></div>';
+                } else {
+                    htmlDetalle += '<div class="flex justify-between pl-2 text-[11px]"><span>Noche ' + (i+1) + ':</span><span>$' + pNoche.toLocaleString('es-CL') + '</span></div>';
+                }
+                total += pNoche;
+                fechaIter.setDate(fechaIter.getDate() + 1);
+            }
+        }
+
+        if(servicio === 'cabanas') {
+            const llevaMascotas = document.getElementById('lleva-mascotas')?.value === 'si';
+            if(llevaMascotas) {
+                const cargoM = configGlobal.cargo_mascota;
+                let noches = Math.ceil(Math.abs(fechaTermino - fechaInicio) / (1000*60*60*24));
+                if(noches === 0) noches = 1;
+                const totalMascota = cargoM * noches;
+                total += totalMascota;
+                htmlDetalle += '<div class="flex justify-between text-amber-700 font-bold"><span> Cargo Mascota (' + noches + ' noche/s x $' + cargoM.toLocaleString('es-CL') + '):</span><span>+$' + totalMascota.toLocaleString('es-CL') + '</span></div>';
+            }
+        }
+    } else {
+        htmlDetalle += '<div class="text-slate-400 text-[11px]">Seleccione fechas para calcular.</div>';
+    }
+
+    if(servicio === 'eventos') {
+        const numPersonas = parseInt(document.getElementById('cant-personas-eventos').value) || 1;
+        const extraPorPersona = esSocio ? (configGlobal.eventos_extra_persona_socio[inst] || 0) : (configGlobal.eventos_extra_persona_nosocio[inst] || 0);
+        if(numPersonas > 20) {
+            const personasExtra = numPersonas - 20;
+            const totalExtra = personasExtra * extraPorPersona;
+            total += totalExtra;
+            htmlDetalle += '<div class="flex justify-between text-indigo-700 font-bold"><span> Cargo por ' + personasExtra + ' persona(s) adicional(es) x $' + extraPorPersona.toLocaleString('es-CL') + '):</span><span>+$' + totalExtra.toLocaleString('es-CL') + '</span></div>';
+        }
+    }
+
+    document.getElementById('detalle-cotizacion').innerHTML = htmlDetalle;
+    document.getElementById('cotiz-total').innerText = '$' + total.toLocaleString('es-CL') + ' CLP';
+    return total;
+};
+
+window.actualizarCalendarios = function() {
+    mesActualIndex = parseInt(document.getElementById('selector-mes').value);
+    const cont = document.getElementById('calendario-unico');
+    cont.innerHTML = '';
+    const diasMes = new Date(ANIO_ACTUAL, mesActualIndex + 1, 0).getDate();
+    let inicioSemana = new Date(ANIO_ACTUAL, mesActualIndex, 1).getDay();
+    let vacios = inicioSemana === 0 ? 6 : inicioSemana - 1;
+    for(let i=0; i<vacios; i++) cont.innerHTML += '<div></div>';
+
+    const servicio = document.getElementById('servicio').value;
+    let unidadActual = "General";
+    if(servicio === 'cabanas') unidadActual = document.getElementById('num-cabana').value;
+    if(servicio === 'camping') unidadActual = document.getElementById('num-camping').value;
+
+    const reservas = JSON.parse(localStorage.getItem('reservas_la_poza')) || [];
+    const bloqueos = JSON.parse(localStorage.getItem('bloqueos_la_poza')) || [];
+    const hoyStr = window.getHoyString();
+
+    for(let dia=1; dia<=diasMes; dia++) {
+        let f = new Date(ANIO_ACTUAL, mesActualIndex, dia);
+        let fStr = ANIO_ACTUAL + '-' + String(mesActualIndex+1).padStart(2,'0') + '-' + String(dia).padStart(2,'0');
+        let esPasado    = fStr < hoyStr;
+        let estaBloq    = bloqueos.some(b => (b.servicio==='centro_completo'||b.servicio===servicio) && (b.unidad==='Todos'||b.unidad===unidadActual) && fStr>=b.fechaInicio && fStr<=b.fechaFin);
+        let estaOcupado = reservas.some(r => r.servicio===servicio && r.unidad===unidadActual && fStr>=r.checkIn && fStr<=r.checkOut);
+
+        let cls = "bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer border border-slate-100 rounded";
+        let disabled = "";
+        if(esPasado)        { cls = "bg-slate-200 text-slate-400 cursor-not-allowed opacity-40"; disabled = "disabled"; }
+        else if(estaBloq)   { cls = "dia-bloqueado"; disabled = "disabled"; }
+        else if(estaOcupado){ cls = "dia-ocupado"; disabled = "disabled"; }
+        else {
+            if(fechaInicio && f.getTime()===fechaInicio.getTime()) cls = "dia-limite";
+            else if(fechaTermino && f.getTime()===fechaTermino.getTime()) cls = "dia-limite";
+            else if(fechaInicio && fechaTermino && f>fechaInicio && f<fechaTermino) cls = "dia-rango";
+        }
+        cont.innerHTML += '<button onclick="window.seleccionarDia(' + dia + ')" ' + disabled + ' class="p-2 text-xs font-semibold transition ' + cls + '">' + dia + '</button>';
+    }
+    window.calcularValorDinamico();
+};
+
+window.seleccionarDia = function(dia) {
+    const fClic = new Date(ANIO_ACTUAL, mesActualIndex, dia);
+    const s = document.getElementById('servicio').value;
+    if(['tinajas','kayaks','eventos','picnic','estacionamiento'].includes(s)) {
+        fechaInicio = fClic; fechaTermino = fClic;
+    } else {
+        if(!fechaInicio || (fechaInicio && fechaTermino)) { fechaInicio = fClic; fechaTermino = null; }
+        else { fClic < fechaInicio ? fechaInicio = fClic : fechaTermino = fClic; }
+    }
+    document.getElementById('lbl-inicio').innerText  = fechaInicio  ? fechaInicio.toLocaleDateString('es-CL')  : '--';
+    document.getElementById('lbl-termino').innerText = fechaTermino ? fechaTermino.toLocaleDateString('es-CL') : '--';
+    window.actualizarCalendarios();
+};
+
+window.limpiarFechas = function() {
+    fechaInicio = null; fechaTermino = null;
+    document.getElementById('lbl-inicio').innerText  = '--';
+    document.getElementById('lbl-termino').innerText = '--';
+    window.actualizarCalendarios();
+};
+
+window.procesarReserva = function() {
+    const n = document.getElementById('nombre').value.trim();
+    const r = document.getElementById('rut').value.trim();
+    if(!n || !r || !fechaInicio) { alert("Complete nombre, RUT e indique la fecha en el calendario."); return; }
+
+    const s = document.getElementById('servicio').value;
+    let u = "General";
+    if(s === 'cabanas') u = document.getElementById('num-cabana').value;
+    if(s === 'camping') u = document.getElementById('num-camping').value;
+    if(s === 'tinajas') u = document.getElementById('bloque-tinaja').value;
+
+    let pas_lista = [];
+    if(s === 'cabanas') {
+        const cant = parseInt(document.getElementById('cant-personas-cabana').value) || 1;
+        for(let i=2; i<=cant; i++) {
+            pas_lista.push({
+                nombre:      document.getElementById('pax-nombre-' + i)?.value      || 'No indicado',
+                rut:         document.getElementById('pax-rut-' + i)?.value         || 'No indicado',
+                parentesco:  document.getElementById('pax-parentesco-' + i)?.value  || 'No indicado'
+            });
+        }
+    }
+
+    const total        = window.calcularValorDinamico();
+    const inst         = document.getElementById('institucion').value;
+    const grado        = document.getElementById('grado-militar').value || 'No especificado';
+    const correo       = document.getElementById('correo-contacto')?.value || 'N/A';
+    const telefono     = document.getElementById('telefono-contacto')?.value || 'N/A';
+    const esSocio      = document.getElementById('es-socio').value;
+    const mascotas     = s === 'cabanas' ? (document.getElementById('lleva-mascotas')?.value || 'no') : 'no';
+    const cantPersonasEventos = s === 'eventos' ? (parseInt(document.getElementById('cant-personas-eventos')?.value) || 1) : 0;
+    const solicitaAseo = s === 'eventos' ? (document.getElementById('solicita-aseo')?.value || 'no') : 'no';
+    const checkIn      = fechaInicio.toISOString().split('T')[0];
+    const checkOut     = fechaTermino ? fechaTermino.toISOString().split('T')[0] : checkIn;
+    const idReserva    = 'LPOZA-' + Date.now();
+
+    const nueva = {
+        id: idReserva, nombre: n, rut: r, institucion: inst, grado,
+        correo, telefono, servicio: s, unidad: u,
+        checkIn, checkOut, total,
+        esSocio: esSocio === 'socio' ? 'Socio' : 'No Socio',
+        mascotas: mascotas === 'si' ? 'Si' : 'No',
+        cantPersonasEventos, solicitaAseo,
+        acompanantes: pas_lista,
+        fechaRegistro: new Date().toLocaleString('es-CL')
+    };
+
+    let res = JSON.parse(localStorage.getItem('reservas_la_poza')) || [];
+    res.push(nueva);
+    localStorage.setItem('reservas_la_poza', JSON.stringify(res));
+
+    window.mostrarBoleta(nueva);
+
+    window.limpiarFechas();
+    ['nombre','rut','grado-militar','correo-contacto','telefono-contacto'].forEach(id => {
+        const el = document.getElementById(id); if(el) el.value = '';
+    });
+    window.evaluarServicio();
+};
+
+window.mostrarBoleta = function(r) {
+    const pax = r.acompanantes && r.acompanantes.length
+        ? r.acompanantes.map(function(p){ return '<li>' + p.nombre + ' - ' + p.rut + ' (' + (p.parentesco || 'No indicado') + ')</li>'; }).join('')
+        : '<li class="text-slate-400">No registrado</li>';
+
+    document.getElementById('contenido-boleta').innerHTML =
+        '<div class="text-center border-b border-slate-200 pb-4 mb-4">' +
+        '<div class="text-2xl font-black text-blue-900 tracking-wider uppercase">Centro Recreacional La Poza FACH</div>' +
+        '<p class="text-xs text-slate-500 mt-1">Ruta 225 km 12.5, Puerto Varas, Chile</p>' +
+        '<p class="text-[11px] text-slate-400 mt-0.5">Comprobante generado: ' + new Date().toLocaleString('es-CL') + '</p>' +
+        '<div class="mt-2 inline-block bg-blue-100 text-blue-800 text-xs font-black px-3 py-1 rounded-full">N° ' + r.id + '</div>' +
+        '</div>' +
+        '<div class="grid grid-cols-2 gap-3 text-xs">' +
+        '<div><span class="font-black text-slate-500 uppercase block text-[10px]">Titular</span><span class="font-bold text-slate-800">' + r.nombre + '</span></div>' +
+        '<div><span class="font-black text-slate-500 uppercase block text-[10px]">RUT</span><span class="font-bold text-slate-800">' + r.rut + '</span></div>' +
+        '<div><span class="font-black text-slate-500 uppercase block text-[10px]">Institucion / Grado</span><span class="font-bold text-slate-800">' + r.institucion + ' - ' + r.grado + '</span></div>' +
+        '<div><span class="font-black text-slate-500 uppercase block text-[10px]">Condicion</span><span class="font-bold text-slate-800">' + r.esSocio + '</span></div>' +
+        '<div><span class="font-black text-slate-500 uppercase block text-[10px]">Servicio</span><span class="font-bold text-slate-800 uppercase">' + SERVICIOS_INFO[r.servicio] + ' - Unidad/Bloque: ' + r.unidad + '</span></div>' +
+        (r.servicio === 'eventos' ? '<div><span class="font-black text-slate-500 uppercase block text-[10px]">Personas</span><span class="font-bold text-slate-800">' + (r.cantPersonasEventos || 1) + '</span></div>' : '<div><span class="font-black text-slate-500 uppercase block text-[10px]">Mascotas</span><span class="font-bold text-slate-800">' + r.mascotas + '</span></div>') +
+        '<div><span class="font-black text-slate-500 uppercase block text-[10px]">Check-In</span><span class="font-bold text-slate-800">' + r.checkIn + '</span></div>' +
+        '<div><span class="font-black text-slate-500 uppercase block text-[10px]">Check-Out</span><span class="font-bold text-slate-800">' + r.checkOut + '</span></div>' +
+        '<div><span class="font-black text-slate-500 uppercase block text-[10px]">Contacto</span><span class="font-bold text-slate-800">' + r.correo + ' / ' + r.telefono + '</span></div>' +
+        '</div>' +
+        (r.acompanantes && r.acompanantes.length ?
+        '<div class="mt-3 border-t border-slate-100 pt-3">' +
+        '<p class="text-[10px] font-black text-slate-500 uppercase mb-1">Pasajeros / Acompanantes</p>' +
+        '<ul class="text-xs text-slate-700 list-disc list-inside space-y-0.5">' + pax + '</ul>' +
+        '</div>' : '') +
+        '<div class="mt-4 bg-blue-900 text-white rounded-xl p-4 flex justify-between items-center">' +
+        '<span class="text-sm font-black uppercase tracking-wider">Total Cobrado</span>' +
+        '<span class="text-2xl font-black">$' + r.total.toLocaleString('es-CL') + ' CLP</span>' +
+        '</div>' +
+        '<p class="text-center text-[10px] text-slate-400 mt-3">Documento de uso interno - Centro Recreacional La Poza FACH</p>';
+    document.getElementById('modal-boleta').classList.remove('hidden');
+};
+
+window.imprimirBoleta = function() { window.print(); };
+
+// ============ OIRS: ENVIO DE MENSAJES DESDE EL FORMULARIO PUBLICO ============
+
+window.enviarMensajeOIRS = function() {
+    const nombre   = document.getElementById('oirs-nombre').value.trim();
+    const contacto = document.getElementById('oirs-contacto').value.trim();
+    const tipo     = document.getElementById('oirs-tipo').value;
+    const mensaje  = document.getElementById('oirs-mensaje').value.trim();
+    if(!mensaje) { alert("Por favor escriba su mensaje."); return; }
+
+    let oirs = JSON.parse(localStorage.getItem('oirs_la_poza')) || [];
+    oirs.push({ nombre: nombre||'Anonimo', contacto: contacto||'N/A', tipo, mensaje, fecha: new Date().toLocaleString('es-CL') });
+    localStorage.setItem('oirs_la_poza', JSON.stringify(oirs));
+
+    alert("Su solicitud OIRS ha sido enviada al departamento de calidad del centro.");
+    document.getElementById('oirs-nombre').value   = '';
+    document.getElementById('oirs-contacto').value = '';
+    document.getElementById('oirs-mensaje').value  = '';
+};
+
+// ============ BUZON OIRS: VISUALIZACION EN ADMINISTRACION ============
+
+window.renderizarOirs = function() {
+    const oirs = JSON.parse(localStorage.getItem('oirs_la_poza')) || [];
+    const lista = document.getElementById('oirs-lista');
+    const contador = document.getElementById('oirs-contador');
+    contador.innerText = oirs.length + ' mensaje(s) recibido(s)';
+    if(!oirs.length) {
+        lista.innerHTML = '<p class="text-xs text-slate-400 italic text-center py-10">No hay mensajes OIRS ingresados aún.</p>';
+        return;
+    }
+    let html = '';
+    oirs.slice().reverse().forEach(function(m, idx) {
+        const i = oirs.length - idx;
+        html += '<div class="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-1.5">' +
+            '<div class="flex justify-between items-start">' +
+            '<div class="flex items-center gap-2">' +
+            '<span class="text-xs font-bold text-white bg-blue-800 px-2 py-0.5 rounded-full">#' + i + '</span>' +
+            '<span class="text-xs font-black text-slate-700">' + m.nombre + '</span>' +
+            '<span class="text-[10px] px-1.5 py-0.5 rounded font-bold ' + window.getOirsColor(m.tipo) + '">' + m.tipo + '</span>' +
+            '</div>' +
+            '<button onclick="window.eliminarMensajeOirs(' + idx + ')" class="text-rose-500 hover:text-rose-700 text-xs font-bold">Eliminar</button>' +
+            '</div>' +
+            '<p class="text-sm text-slate-800 font-medium">' + window.escapeHtml(m.mensaje) + '</p>' +
+            '<div class="flex justify-between text-[10px] text-slate-400">' +
+            '<span> Contacto: ' + window.escapeHtml(m.contacto) + '</span>' +
+            '<span>' + m.fecha + '</span>' +
+            '</div>' +
+            '</div>';
+    });
+    lista.innerHTML = html;
+};
+
+window.eliminarMensajeOirs = function(index) {
+    if(!confirm('Eliminar este mensaje OIRS permanentemente?')) return;
+    let oirs = JSON.parse(localStorage.getItem('oirs_la_poza')) || [];
+    oirs.splice(index, 1);
+    localStorage.setItem('oirs_la_poza', JSON.stringify(oirs));
+    window.renderizarOirs();
+};
+
+window.exportarOirsCSV = function() {
+    const oirs = JSON.parse(localStorage.getItem('oirs_la_poza')) || [];
+    if(!oirs.length) { alert('No hay mensajes para exportar.'); return; }
+    let csv = 'N°,Nombre,Contacto,Tipo,Mensaje,Fecha\n';
+    oirs.forEach(function(m, i) {
+        csv += (i+1) + ',"' + (m.nombre||'').replace(/"/g,'""') + '","' + (m.contacto||'').replace(/"/g,'""') + '","' + m.tipo + '","' + (m.mensaje||'').replace(/"/g,'""') + '","' + m.fecha + '"\n';
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'oirs_la_poza_' + new Date().toISOString().split('T')[0] + '.csv';
+    link.click();
+    URL.revokeObjectURL(link.href);
+};
+
+window.getOirsColor = function(tipo) {
+    const map = { Sugerencia:'bg-blue-100 text-blue-800', Reclamo:'bg-red-100 text-red-800', Felicitacion:'bg-emerald-100 text-emerald-800', Consulta:'bg-amber-100 text-amber-800' };
+    return map[tipo] || 'bg-slate-100 text-slate-800';
+};
+
+window.escapeHtml = function(text) {
+    if(!text) return '';
+    return text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+};
+
+// ============ TABLA DINAMICA UNICA SOCIO / NO SOCIO ============
+
+window.setModoSocio = function(esSocio) {
+    modoSocioActivo = esSocio;
+    var btnSi = document.getElementById('btn-modo-socio');
+    var btnNo = document.getElementById('btn-modo-no-socio');
+    var label = document.getElementById('label-modo-tabla');
+    var head  = document.getElementById('tabla-dinamica-head');
+
+    var dataExtra = esSocio ? configGlobal.eventos_extra_persona_socio : configGlobal.eventos_extra_persona_nosocio;
+    INSTITUCIONES_LISTA.forEach(function(inst) {
+        var el = document.getElementById('td_extra_eventos_' + inst);
+        if(el) el.value = (dataExtra && dataExtra[inst]) || 0;
+    });
+    if(esSocio) {
+        btnSi.className = 'px-4 py-2 rounded-lg text-xs font-bold border-2 border-emerald-600 bg-emerald-600 text-white transition';
+        btnNo.className = 'px-4 py-2 rounded-lg text-xs font-bold border-2 border-slate-300 bg-white text-slate-600 transition';
+        label.innerHTML = 'Mostrando precios para <span class="uppercase tracking-wider bg-emerald-200 px-1.5 py-0.5 rounded">Socios del Centro</span>';
+        head.className = 'bg-emerald-800 text-white font-bold';
+    } else {
+        btnSi.className = 'px-4 py-2 rounded-lg text-xs font-bold border-2 border-slate-300 bg-white text-slate-600 transition';
+        btnNo.className = 'px-4 py-2 rounded-lg text-xs font-bold border-2 border-orange-600 bg-orange-600 text-white transition';
+        label.innerHTML = 'Mostrando precios para <span class="uppercase tracking-wider bg-orange-200 px-1.5 py-0.5 rounded">No Socios / Visitantes</span>';
+        head.className = 'bg-orange-700 text-white font-bold';
+    }
+    window.renderizarTablaDinamica();
+};
+
+window.renderizarTablaDinamica = function() {
+    var data = modoSocioActivo ? tarifas : tarifasNoSocio;
+    var tbody = document.getElementById('tabla-dinamica-body');
+    tbody.innerHTML = '';
+    Object.keys(data).forEach(function(srv) {
+        var tr = '<tr><td class="p-2 border border-slate-200 font-bold bg-slate-50 uppercase text-[11px]">' + SERVICIOS_INFO[srv] + '</td>';
+        INSTITUCIONES_LISTA.forEach(function(inst) {
+            tr += '<td class="p-1 border border-slate-200"><div class="flex items-center"><span class="text-slate-400 mr-1 text-xs">$</span><input type="number" id="td_' + srv + '_' + inst + '" value="' + data[srv][inst] + '" class="w-full text-right bg-transparent border-b focus:border-blue-500 outline-none text-xs font-semibold"></div></td>';
+        });
+        tr += '</tr>';
+        tbody.innerHTML += tr;
+    });
+};
+
+window.guardarTarifas = function() {
+    configGlobal.descuento_fach      = parseFloat(document.getElementById('input-desc-fach').value)       || 0;
+    configGlobal.cargo_mascota       = parseInt(document.getElementById('input-cargo-mascota').value)      || 0;
+    INSTITUCIONES_LISTA.forEach(function(inst) {
+        var el = document.getElementById('td_extra_eventos_' + inst);
+        if(el) {
+            if(modoSocioActivo) {
+                configGlobal.eventos_extra_persona_socio[inst] = parseInt(el.value) || 0;
+            } else {
+                configGlobal.eventos_extra_persona_nosocio[inst] = parseInt(el.value) || 0;
+            }
+        }
+    });
+    localStorage.setItem('config_la_poza', JSON.stringify(configGlobal));
+
+    if(modoSocioActivo) {
+        Object.keys(tarifas).forEach(function(srv) {
+            INSTITUCIONES_LISTA.forEach(function(inst) {
+                var el = document.getElementById('td_' + srv + '_' + inst);
+                if(el) tarifas[srv][inst] = parseInt(el.value) || 0;
+            });
+        });
+        localStorage.setItem('tarifas_la_poza', JSON.stringify(tarifas));
+    } else {
+        Object.keys(tarifasNoSocio).forEach(function(srv) {
+            INSTITUCIONES_LISTA.forEach(function(inst) {
+                var el = document.getElementById('td_' + srv + '_' + inst);
+                if(el) tarifasNoSocio[srv][inst] = parseInt(el.value) || 0;
+            });
+        });
+        localStorage.setItem('tarifas_nosocio_la_poza', JSON.stringify(tarifasNoSocio));
+    }
+
+    alert("Tarifas y configuracion guardadas en tiempo real.");
+    window.calcularValorDinamico();
+};
+
+window.renderizarTablaTarifas = function() {
+    document.getElementById('input-desc-fach').value     = configGlobal.descuento_fach;
+    document.getElementById('input-cargo-mascota').value = configGlobal.cargo_mascota;
+    window.setModoSocio(true);
+};
+
+// ============ DASHBOARD ============
+
+window.agregarReservaHistorica = function() {
+    var srv   = document.getElementById('hist-servicio').value;
+    var uni   = document.getElementById('hist-unidad').value || "General";
+    var inst  = document.getElementById('hist-institucion').value;
+    var desde = document.getElementById('hist-desde').value;
+    var hasta = document.getElementById('hist-hasta').value;
+    var tot   = parseInt(document.getElementById('hist-total').value) || 0;
+    if(!desde || !hasta || tot <= 0) { alert("Indique fechas validas y un monto real."); return; }
+    var res = JSON.parse(localStorage.getItem('reservas_la_poza')) || [];
+    res.push({
+        id: 'HIST-' + Date.now(), nombre:"Registro Historico Manual", rut:"ADMIN",
+        institucion: inst, grado:'N/A', correo:'N/A', telefono:'N/A',
+        servicio: srv, unidad: uni, checkIn: desde, checkOut: hasta,
+        total: tot, esSocio:'Socio', mascotas:'No', acompanantes:[],
+        fechaRegistro: new Date().toLocaleString('es-CL')
+    });
+    localStorage.setItem('reservas_la_poza', JSON.stringify(res));
+    alert("Registro historico cargado.");
+    window.iniciarDashboardAdmin();
+};
+
+window.iniciarDashboardAdmin = function() {
+    var reservas = JSON.parse(localStorage.getItem('reservas_la_poza')) || [];
+    var total = 0;
+    var ventasServicios = { cabanas:0,camping:0,tinajas:0,eventos:0,picnic:0,estacionamiento:0,kayaks:0 };
+    var ventasMeses = new Array(12).fill(0);
+    reservas.forEach(function(r) {
+        total += r.total;
+        if(ventasServicios[r.servicio] !== undefined) ventasServicios[r.servicio] += r.total;
+        if(r.checkIn) {
+            var mes = parseInt(r.checkIn.split('-')[1]) - 1;
+            if(mes >= 0 && mes < 12) ventasMeses[mes] += r.total;
+        }
+    });
+    document.getElementById('stat-ingresos').innerText = '$' + total.toLocaleString('es-CL');
+    document.getElementById('stat-ticket-promedio').innerText = reservas.length;
+    if(chartIngresos) chartIngresos.destroy();
+    if(chartMeses)    chartMeses.destroy();
+    chartIngresos = new Chart(document.getElementById('graficoServicios'), {
+        type:'doughnut',
+        data:{ labels: Object.keys(ventasServicios).map(function(k){return SERVICIOS_INFO[k];}), datasets:[{ data: Object.values(ventasServicios), backgroundColor:['#1e40af','#047857','#b45309','#6d28d9','#be123c','#1d4ed8','#0f766e'] }] },
+        options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'right', labels:{font:{size:10}} } } }
+    });
+    chartMeses = new Chart(document.getElementById('graficoMeses'), {
+        type:'bar',
+        data:{ labels: MESES.map(function(m){return m.substring(0,3);}), datasets:[{ label:'Ingresos ($)', data:ventasMeses, backgroundColor:'#4f46e5', borderRadius:4 }] },
+        options:{ responsive:true, maintainAspectRatio:false, scales:{ y:{ beginAtZero:true } } }
+    });
+};
+
+// ============ BLOQUEOS ============
+
+window.actualizarSelectUnidadBloqueo = function() {
+    var srv = document.getElementById('bloqueo-servicio').value;
+    var sel = document.getElementById('bloqueo-unidad');
+    sel.innerHTML = '<option value="Todos">Todos / General</option>';
+    var max = srv==='cabanas'?5 : srv==='camping'?10 : 0;
+    for(var i=1;i<=max;i++) sel.add(new Option('Numero ' + i, String(i)));
+};
+
+window.agregarBloqueo = function() {
+    var srv   = document.getElementById('bloqueo-servicio').value;
+    var uni   = document.getElementById('bloqueo-unidad').value;
+    var inicio= document.getElementById('bloqueo-inicio').value;
+    var fin   = document.getElementById('bloqueo-fin').value;
+    if(!inicio||!fin||inicio>fin) { alert("Rango de fechas invalido."); return; }
+    var bloqueos = JSON.parse(localStorage.getItem('bloqueos_la_poza')) || [];
+    bloqueos.push({ id:Date.now(), servicio:srv, unidad:uni, fechaInicio:inicio, fechaFin:fin });
+    localStorage.setItem('bloqueos_la_poza', JSON.stringify(bloqueos));
+    alert("Bloqueo registrado.");
+    window.listarBloqueos();
+    window.renderizarCalendarioAdmin();
+    window.actualizarCalendarios();
+};
+
+window.eliminarBloqueo = function(id) {
+    var bloqueos = JSON.parse(localStorage.getItem('bloqueos_la_poza')) || [];
+    bloqueos = bloqueos.filter(function(b){ return b.id !== id; });
+    localStorage.setItem('bloqueos_la_poza', JSON.stringify(bloqueos));
+    window.listarBloqueos();
+    window.renderizarCalendarioAdmin();
+    window.actualizarCalendarios();
+};
+
+window.listarBloqueos = function() {
+    var bloqueos = JSON.parse(localStorage.getItem('bloqueos_la_poza')) || [];
+    var tbody = document.getElementById('lista-bloqueos-body');
+    tbody.innerHTML = '';
+    if(!bloqueos.length) { tbody.innerHTML='<tr><td colspan="5" class="p-2 text-center text-slate-400 italic">Sin bloqueos activos.</td></tr>'; return; }
+    bloqueos.forEach(function(b) {
+        tbody.innerHTML += '<tr class="border-b">' +
+            '<td class="p-1">' + (b.servicio==='centro_completo'?' Centro Compl.':SERVICIOS_INFO[b.servicio]) + '</td>' +
+            '<td class="p-1">' + b.unidad + '</td>' +
+            '<td class="p-1 text-slate-600">' + b.fechaInicio + '</td>' +
+            '<td class="p-1 text-slate-600">' + b.fechaFin + '</td>' +
+            '<td class="p-1 text-center"><button onclick="window.eliminarBloqueo(' + b.id + ')" class="text-rose-600 font-bold hover:underline text-xs">Remover</button></td>' +
+            '</tr>';
+    });
+};
+
+// ============ CALENDARIO OPERATIVO ============
+
+window.setServicioAdminFiltro = function(s) {
+    adminServicioFiltro = s;
+    document.querySelectorAll('.btn-filtro-admin').forEach(function(btn){ btn.classList.remove('border-blue-700','bg-blue-50'); });
+    document.getElementById('btn-f-' + s).classList.add('border-blue-700','bg-blue-50');
+    var cont = document.getElementById('contenedor-sub-unidades');
+    var list = document.getElementById('lista-sub-unidades');
+    list.innerHTML = '';
+    var limite = s==='cabanas'?5 : s==='camping'?10 : 0;
+    if(limite>0) {
+        cont.classList.remove('hidden');
+        for(var i=1;i<=limite;i++) list.innerHTML += '<button onclick="window.setSubAdmin(\'' + i + '\')" id="btn-sub-' + i + '" class="btn-sub-unidad px-3 py-1 bg-white border rounded text-xs font-bold">N° ' + i + '</button>';
+        window.setSubAdmin('1');
+    } else {
+        cont.classList.add('hidden');
+        adminSubUnidadSeleccionada = 'General';
+        window.renderizarCalendarioAdmin();
+    }
+};
+
+window.setSubAdmin = function(u) {
+    adminSubUnidadSeleccionada = u;
+    document.querySelectorAll('.btn-sub-unidad').forEach(function(b){ b.classList.remove('active'); });
+    var e = document.getElementById('btn-sub-' + u); if(e) e.classList.add('active');
+    window.renderizarCalendarioAdmin();
+};
+
+window.renderizarCalendarioAdmin = function() {
+    adminMesIndex = parseInt(document.getElementById('admin-selector-mes').value);
+    var cont = document.getElementById('calendario-admin-visual');
+    cont.innerHTML = '';
+    var diasMes = new Date(ANIO_ACTUAL, adminMesIndex+1, 0).getDate();
+    var ini = new Date(ANIO_ACTUAL, adminMesIndex, 1).getDay();
+    var vacios = ini===0?6:ini-1;
+    for(var i=0;i<vacios;i++) cont.innerHTML += '<div></div>';
+    var reservas = JSON.parse(localStorage.getItem('reservas_la_poza'))||[];
+    var bloqueos = JSON.parse(localStorage.getItem('bloqueos_la_poza'))||[];
+    for(var dia=1;dia<=diasMes;dia++) {
+        var fStr = ANIO_ACTUAL + '-' + String(adminMesIndex+1).padStart(2,'0') + '-' + String(dia).padStart(2,'0');
+        var bq = bloqueos.some(function(b){ return (b.servicio==='centro_completo'||b.servicio===adminServicioFiltro)&&(b.unidad==='Todos'||b.unidad===adminSubUnidadSeleccionada)&&fStr>=b.fechaInicio&&fStr<=b.fechaFin; });
+        var oc = reservas.some(function(r){ return r.servicio===adminServicioFiltro&&r.unidad===adminSubUnidadSeleccionada&&fStr>=r.checkIn&&fStr<=r.checkOut; });
+        var cls = bq?"dia-bloqueado text-rose-900" : oc?"bg-amber-500 text-white font-bold" : "bg-emerald-600 text-white";
+        cont.innerHTML += '<button onclick="window.verDiaAdmin(' + dia + ')" class="p-1 text-[11px] rounded transition hover:opacity-80 border border-slate-100 ' + cls + '">' + dia + '</button>';
+    }
+};
+
+window.verDiaAdmin = function(dia) {
+    adminDiaActual = dia;
+    var fStr = ANIO_ACTUAL + '-' + String(adminMesIndex+1).padStart(2,'0') + '-' + String(dia).padStart(2,'0');
+    document.getElementById('admin-fecha-seleccionada').innerText = dia + ' de ' + MESES[adminMesIndex];
+    var reservas = JSON.parse(localStorage.getItem('reservas_la_poza'))||[];
+    var bloqueos = JSON.parse(localStorage.getItem('bloqueos_la_poza'))||[];
+    var res = reservas.filter(function(r){ return r.servicio===adminServicioFiltro&&r.unidad===adminSubUnidadSeleccionada&&fStr>=r.checkIn&&fStr<=r.checkOut; });
+    var blq = bloqueos.filter(function(b){ return (b.servicio==='centro_completo'||b.servicio===adminServicioFiltro)&&(b.unidad==='Todos'||b.unidad===adminSubUnidadSeleccionada)&&fStr>=b.fechaInicio&&fStr<=b.fechaFin; });
+    var div = document.getElementById('admin-detalles-dia');
+    div.innerHTML = '';
+    if(!res.length && !blq.length) { div.innerHTML='<p class="text-xs text-slate-500 italic text-center py-6">Dia libre - sin arriendos ni bloqueos.</p>'; return; }
+    blq.forEach(function(b) {
+        div.innerHTML += '<div class="bg-rose-100 border border-rose-300 p-2 rounded text-xs text-rose-950 font-semibold"> BLOQUEADO - ' + b.fechaInicio + ' al ' + b.fechaFin + '</div>';
+    });
+    res.forEach(function(r) {
+        var paxHtml = '';
+        if(r.acompanantes && r.acompanantes.length) {
+            paxHtml = '<div class="mt-1 bg-slate-50 p-1 rounded text-[10px] text-slate-600"><b>Pasajeros:</b> ' + r.acompanantes.map(function(p){return p.nombre + ' (' + p.rut + ') - ' + (p.parentesco || 'No indicado');}).join(', ') + '</div>';
+        }
+        div.innerHTML += '<div class="bg-white p-3 rounded border border-slate-200 text-xs shadow-sm space-y-1">' +
+            '<div class="flex justify-between font-bold text-slate-800">' +
+            '<span> ' + r.nombre + ' <span class="text-[10px] text-slate-400 font-normal">' + (r.esSocio||'') + '</span></span>' +
+            '<span class="text-blue-900">' + r.grado + '</span></div>' +
+            '<p class="text-[10px] text-slate-500">RUT: ' + r.rut + ' | ' + r.institucion + ' | ' + r.correo + ' / ' + r.telefono + '</p>' +
+            '<p class="text-[10px] text-slate-400">' + r.checkIn + ' - ' + r.checkOut + ' | ' + (r.servicio === 'eventos' ? 'Personas: ' + (r.cantPersonasEventos || 1) : 'Mascotas: ' + (r.mascotas||'No')) + (r.solicitaAseo === 'si' ? ' | Aseo: Si' : '') + '</p>' +
+            paxHtml +
+            '<div class="flex justify-between items-center pt-1 border-t border-slate-100 mt-1">' +
+            '<span class="text-emerald-700 font-black text-sm">$' + r.total.toLocaleString('es-CL') + '</span>' +
+            '<div class="flex gap-2">' +
+            '<button class="flex items-center gap-1 bg-blue-100 text-blue-800 px-2 py-1 rounded text-[10px] font-bold hover:bg-blue-200 transition"> Boleta</button>' +
+            '<button onclick="window.eliminarReserva(\'' + r.id + '\', ' + dia + ')" class="flex items-center gap-1 bg-rose-100 text-rose-700 px-2 py-1 rounded text-[10px] font-bold hover:bg-rose-200 transition"> Eliminar</button>' +
+            '</div></div></div>';
+    });
+};
+
+window.eliminarReserva = function(id, dia) {
+    if(!confirm('Confirma la eliminacion permanente de esta reserva?')) return;
+    var reservas = JSON.parse(localStorage.getItem('reservas_la_poza')) || [];
+    reservas = reservas.filter(function(r){ return r.id !== id; });
+    localStorage.setItem('reservas_la_poza', JSON.stringify(reservas));
+    window.renderizarCalendarioAdmin();
+    window.actualizarCalendarios();
+    window.iniciarDashboardAdmin();
+    if(dia) window.verDiaAdmin(dia);
+    alert("Reserva eliminada. Registros actualizados.");
+};
+</script>
+</body>
+</html>
